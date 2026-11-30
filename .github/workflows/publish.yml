@@ -1,22 +1,35 @@
-name: publish
+name: Stage release on npm
+
 on:
   push:
-    tags: ['v*']
-permissions:
-  contents: read
-  id-token: write
+    tags:
+      - 'v*'
+
 jobs:
   publish:
     runs-on: ubuntu-latest
-    environment: npm
+    permissions:
+      id-token: write # npm trusted publishing (OIDC), no NPM_TOKEN needed
+      contents: read
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
-      - run: npm test
-      - run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          node-version: '22'
+
+      # Trusted publishing needs npm 11.5.1+; Node 22 ships npm 10.
+      - name: Upgrade npm
+        run: npm install -g npm@latest
+
+      - name: Test
+        run: npm test
+
+      - name: Tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+
+      # Staged: the version waits on npmjs.com until a maintainer approves it with 2FA
+      # (npmjs.com → mai-wbp → Staged, or `npm stage approve <stage-id>`).
+      # Provenance is attached automatically with trusted publishing.
+      - name: Stage publish
+        run: npm stage publish --access public --loglevel verbose
