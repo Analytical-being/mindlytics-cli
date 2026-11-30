@@ -4,7 +4,7 @@ import { VERSION } from './version.js';
 const TIMEOUT_MS = 30_000;
 
 export async function call({ apiUrl, apiKey, method, path, query = {}, body, form, headers = {} }) {
-  if (!apiKey) throw new CliError('No API key. Run `mai-wbp login`, or set MAI_WBP_API_KEY.', 3);
+  if (!apiKey) throw new CliError('No API key. Run `mai-wbp login`, or set MAI_WBP_API_KEY.', 3, { code: 'NO_API_KEY' });
   const url = new URL(path, apiUrl);
   if (url.origin !== new URL(apiUrl).origin) throw new CliError(`Refusing to send the API key to ${url.origin}.`, 2, { code: 'OTHER_HOST' });
   for (const [key, value] of Object.entries(query)) {

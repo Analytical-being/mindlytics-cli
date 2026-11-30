@@ -7,7 +7,7 @@ template messages, broadcasts, templates and webhooks.
 
     mai-wbp whoami          # organization, plan, the key's scopes, API calls left today, WhatsApp number
 
-If it fails with code UNAUTHORIZED or "No API key", ask the user to run `mai-wbp login` themselves
+If it fails with code NO_API_KEY, UNAUTHORIZED or INVALID_API_KEY, ask the user to run `mai-wbp login` themselves
 (it reads the key from a hidden prompt). Never ask the user to paste an API key into the chat.
 A call without the right scope fails with INSUFFICIENT_SCOPE and names the scope in details.requiredScopes.
 Several scopes can open the same command (`mai-wbp schema <group> <action>` lists them), so check the error,
