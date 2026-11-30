@@ -20,8 +20,22 @@
     "test": "node --test",
     "update-spec": "curl -fsS https://wbp-api.mindlytics.in/api/v1/openapi.json -o spec/openapi.json"
   },
-  "keywords": ["whatsapp", "whatsapp-business", "cli", "mindlytics", "ai-agent", "claude"],
+  "keywords": [
+    "whatsapp",
+    "whatsapp-business",
+    "cli",
+    "mindlytics",
+    "ai-agent",
+    "claude"
+  ],
   "homepage": "https://docs.mindlytics.in",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Analytical-being/mai-wbp-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Analytical-being/mai-wbp-cli/issues"
+  },
   "license": "MIT",
   "author": "Mindlytics AI Private Limited"
 }

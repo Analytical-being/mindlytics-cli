@@ -100,6 +100,12 @@ stdout is the response's `data` as JSON (`--table` for a table). Errors are JSON
 
 The API spec is cached for 24 hours in `~/.cache/mai-wbp`. A copy ships with the package for offline use.
 
+## Releasing
+
+Bump `version` in `package.json`, merge to `main`, then push a tag `vX.Y.Z`. GitHub Actions runs the tests and stages
+the version on npm through trusted publishing (with provenance). It goes live after a maintainer approves it under
+**npmjs.com → mai-wbp → Staged** or with `npm stage approve <stage-id>`.
+
 ## Links
 
 - API reference: https://docs.mindlytics.in
