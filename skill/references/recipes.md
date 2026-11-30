@@ -1,0 +1,66 @@
+# Recipes
+
+Each recipe reads first and asks before anything reaches a customer.
+
+## Chats waiting for an answer
+
+    mai-wbp conversations list --status OPEN --all
+    mai-wbp conversations list --status PENDING --all
+
+OPEN and PENDING are both active (PENDING: a teammate marked the chat as waiting); RESOLVED and CLOSED are done.
+The customer is waiting when `lastInboundAt` is set and equals `lastMessageAt`: they wrote last. Lists come
+newest activity first. Read the latest messages with `mai-wbp conversations list-messages <id> --limit 10`
+(newest first). A message with a non-null `reply` is a button or list tap: `reply.id` and `reply.title`
+say which option the customer chose.
+
+## Answer a customer
+
+1. Find the chat: `mai-wbp conversations list --phone 919876543210`.
+2. If `replyWindow.open` is true, draft the reply, show it to the user, then:
+   `mai-wbp conversations send-reply <id> -d text="..." --yes` after they approve.
+3. If the window is closed, a free-form reply fails with WINDOW_CLOSED. Pick an approved template
+   (`mai-wbp templates list`) and follow "Send a template" below.
+
+To send a file: `mai-wbp media upload --file ./invoice.pdf`, then `send-reply <id> -d mediaId=<id>`.
+
+## Send a template
+
+    mai-wbp templates list --table          # names and languages
+    mai-wbp templates list                  # full JSON: componentData shows every variable to fill
+    mai-wbp messages send-template --json '{"phoneNumber":"919876543210","templateName":"order_update","parameters":{"body":["4521"]}}' --dry-run
+
+The dry run returns the final text and the estimated cost. Show it, and after a yes rerun with `--yes`
+instead of `--dry-run`. Check delivery later with `mai-wbp messages get <messageId>`.
+
+## Broadcast to a group
+
+1. Find the people: `mai-wbp contacts list --tag <tag name> --all`.
+2. Preview: `mai-wbp broadcasts create --json @broadcast.json --dry-run` with `templateName`, and either
+   `recipients` (a list of `{ "phoneNumber": "..." }`) or an `audience` filter. `mai-wbp schema broadcasts create`
+   lists every field, including `contactFieldMappings` for per-person variables and `scheduledAt`.
+3. Show the recipient count, the message text and the estimated cost. Send with `--yes` only after a yes.
+4. Follow progress: `mai-wbp broadcasts get <id>`.
+
+## Add or update contacts
+
+    mai-wbp contacts create -d phoneNumber=919876543210 -d name="Asha Patel" -d tags:='["vip"]'
+    mai-wbp contacts update <id> -d tags:='["vip","repeat"]'
+
+CONTACT_EXISTS means the number is already saved: find it with `mai-wbp contacts list --search 9876543210`
+and update it. For many contacts use `contacts bulk-create --json @contacts.json`.
+
+## Hand a chat to a teammate or close it
+
+    mai-wbp account list-team
+    mai-wbp conversations update <id> -d assignedToId=<teammateId>
+    mai-wbp conversations update <id> -d status=RESOLVED
+
+## Webhook not receiving events
+
+    mai-wbp webhooks list
+    mai-wbp webhooks list-deliveries <id> --status failed
+    mai-wbp webhooks get-delivery <id> <deliveryId>
+
+The delivery shows each attempt's status code and error. Fix the receiver, then
+`mai-wbp webhooks resend-delivery <id> <deliveryId>` or `mai-wbp webhooks test <id>`.
+A webhook turned off after repeated failures needs `mai-wbp webhooks update <id> -d active:=true`.

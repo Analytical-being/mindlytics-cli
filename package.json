@@ -1,0 +1,27 @@
+{
+  "name": "mai-wbp",
+  "version": "0.1.0",
+  "description": "Command line and AI agent skill for the Mindlytics WhatsApp Business API",
+  "type": "module",
+  "bin": {
+    "mai-wbp": "bin/mai-wbp.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "spec/openapi.json",
+    "skill/",
+    "PRIME.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "update-spec": "curl -fsS https://wbp-api.mindlytics.in/api/v1/openapi.json -o spec/openapi.json"
+  },
+  "keywords": ["whatsapp", "whatsapp-business", "cli", "mindlytics", "ai-agent", "claude"],
+  "homepage": "https://docs.mindlytics.in",
+  "license": "MIT",
+  "author": "Mindlytics AI Private Limited"
+}
