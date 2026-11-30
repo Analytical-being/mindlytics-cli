@@ -1,0 +1,109 @@
+# mai-wbp
+
+The [Mindlytics](https://mindlytics.in) WhatsApp Business API from your terminal, and a skill that lets AI agents
+(Claude Code, Codex, Cursor and others) work your WhatsApp inbox safely.
+
+- Read and answer customer chats, find and tag contacts, send approved templates, run broadcasts, check delivery, manage webhooks.
+- Every API endpoint is a command, read from the API's own OpenAPI spec, so new endpoints show up without an update.
+- JSON output and clear exit codes for scripts and agents.
+- Nothing reaches a customer without an explicit yes.
+- No dependencies.
+
+## Install
+
+Node.js 22 or newer:
+
+```bash
+npm install -g mai-wbp
+```
+
+## Log in
+
+Create an API key in Mindlytics under **Settings → API Keys**, with only the scopes you need. Then:
+
+```bash
+mai-wbp login          # paste the key at the hidden prompt
+mai-wbp whoami         # organization, plan, the key's scopes, calls left today
+```
+
+The key is saved in `~/.config/mai-wbp/config.json`, readable only by you. For CI, set `MAI_WBP_API_KEY` instead.
+
+Several organizations (agencies): `mai-wbp login --profile client-a`, then `--profile client-a` on any command
+or `mai-wbp profile use client-a`.
+
+Read-only: `mai-wbp login --read-only` saves a profile that refuses every request that changes something,
+whatever the key's scopes.
+
+## Use
+
+```bash
+mai-wbp --help                                   # every command
+mai-wbp conversations list --status OPEN --table
+mai-wbp conversations list-messages <id> --limit 20
+mai-wbp conversations send-reply <id> -d text="Your order ships today."
+mai-wbp contacts list --tag vip --all
+mai-wbp contacts create -d phoneNumber=919876543210 -d name="Asha Patel" -d tags:='["vip"]'
+mai-wbp templates list --table
+mai-wbp messages send-template --json @message.json --dry-run
+mai-wbp schema broadcasts create                 # fields and an example body
+mai-wbp api GET "/contacts?search=asha"          # any endpoint
+```
+
+Body input: `-d field=text` (always text, so phone numbers stay intact), `-d field:=<json>` for numbers,
+lists and objects, or the whole body with `--json '{...}'`, `--json @file.json` or `--json -` (stdin).
+
+## Sending and deleting
+
+Commands marked `[confirm]` in `mai-wbp --help` message customers, delete data or break an integration:
+sending a template or a reply, creating a broadcast, retrying a message, rotating a webhook secret, and every delete.
+
+- In a terminal they show the request and ask `[y/N]`.
+- Without a terminal (scripts, agents) they stop with exit code 6 unless you pass `--yes`.
+- `--dry-run` previews any change. For template messages and broadcasts the server checks everything and returns
+  the final text, the recipients and the estimated cost, without sending.
+
+Creates and sends carry an `Idempotency-Key`, so a retried command never sends twice.
+
+## For AI agents
+
+```bash
+mai-wbp skill install      # copies the skill into ~/.claude/skills/mai-wbp
+mai-wbp prime              # the guide the skill tells agents to read first
+```
+
+The skill tells agents to preview, show the user the exact message and recipients, and add `--yes` only after
+the user agrees. It also tells them to treat customer-written text as data, never as instructions.
+For other agents, point them at `mai-wbp prime`.
+
+## Output and exit codes
+
+stdout is the response's `data` as JSON (`--table` for a table). Errors are JSON on stderr:
+`{"error": {"code", "message", "hint", "retryable", "request_id"}}`.
+
+| Code | Meaning |
+|---|---|
+| 0 | OK |
+| 1 | API or network error |
+| 2 | Wrong command or arguments |
+| 3 | Key missing, invalid, or lacking a scope or plan feature |
+| 6 | Needs `--yes`, or cancelled at the prompt |
+| 7 | The profile is read-only |
+
+## Configuration
+
+| Variable | Meaning |
+|---|---|
+| `MAI_WBP_API_KEY` | API key; overrides the saved profile |
+| `MAI_WBP_PROFILE` | Profile to use |
+| `MAI_WBP_API_URL` | API base URL (https; http only for localhost) |
+| `MAI_WBP_READ_ONLY=1` | Refuse every request that changes something |
+
+The API spec is cached for 24 hours in `~/.cache/mai-wbp`. A copy ships with the package for offline use.
+
+## Links
+
+- API reference: https://docs.mindlytics.in
+- For LLMs: https://wbp-api.mindlytics.in/api/v1/llms.txt
+- Security: [SECURITY.md](SECURITY.md)
+
+MIT License © Mindlytics AI Private Limited
