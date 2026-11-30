@@ -179,3 +179,9 @@ test('a wrong key at login is not saved', async () => {
 test('the key is never sent to a host other than the configured API', async () => {
   await assert.rejects(call({ apiUrl, apiKey: KEY, method: 'GET', path: '//evil.example.com/steal' }), /Refusing to send the API key/);
 });
+
+test('no key at all is its own error code', async () => {
+  const r = await run(['contacts', 'list'], { env: { MAI_WBP_API_KEY: '', XDG_CONFIG_HOME: path.join(home, 'empty-config') } });
+  assert.equal(r.code, 3);
+  assert.equal(r.err.code, 'NO_API_KEY');
+});
