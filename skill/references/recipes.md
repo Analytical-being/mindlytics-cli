@@ -34,10 +34,11 @@ instead of `--dry-run`. Check delivery later with `mai-wbp messages get <message
 
 ## Broadcast to a group
 
-1. Find the people: `mai-wbp contacts list --tag <tag name> --all`.
-2. Preview: `mai-wbp broadcasts create --json @broadcast.json --dry-run` with `templateName`, and either
-   `recipients` (a list of `{ "phoneNumber": "..." }`) or an `audience` filter. `mai-wbp schema broadcasts create`
-   lists every field, including `contactFieldMappings` for per-person variables and `scheduledAt`.
+1. Check who is in it: `mai-wbp contacts list --tag vip` (`pagination.total` is the count).
+2. Preview: `mai-wbp broadcasts create --json '{"templateName":"diwali_sale","audience":{"tags":["vip"]}}' --dry-run`.
+   Tag names match in any case; a name that matches no tag fails with TAG_NOT_FOUND. Instead of `audience` you can
+   send `recipients` (a list of `{ "phoneNumber": "..." }`). `mai-wbp schema broadcasts create` lists every field,
+   including `contactFieldMappings` for per-person variables and `scheduledAt`.
 3. Show the recipient count, the message text and the estimated cost. Send with `--yes` only after a yes.
 4. Follow progress: `mai-wbp broadcasts get <id>`.
 
