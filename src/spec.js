@@ -7,14 +7,24 @@ const BUNDLED = fileURLToPath(new URL('../spec/openapi.json', import.meta.url));
 const FRESH_MS = 24 * 3600 * 1000;
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 
-// Operations that reach a customer's phone or break an existing integration. DELETEs are added by method,
+// Operations that reach a customer's phone, re-subscribe a customer, or break an existing integration. DELETEs are added by method,
 // and the server can mark any other operation with "x-confirm": true.
-const CONFIRM = new Set(['sendTemplateMessage', 'sendReply', 'createBroadcast', 'retryMessage', 'rotateWebhookSecret']);
+const CONFIRM = new Set(['sendTemplateMessage', 'sendReply', 'createBroadcast', 'retryMessage', 'rotateWebhookSecret', 'optInContact']);
+
+const versionOf = (spec) => (spec?.info?.version ?? '0').split('.').map(Number);
+const olderThan = (a, b) => {
+  const [x, y] = [versionOf(a), versionOf(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+  return false;
+};
 
 export async function loadSpec(apiUrl) {
   const file = path.join(cacheDir(), `openapi-${new URL(apiUrl).host.replace(/[^a-z0-9.-]/gi, '_')}.json`);
   const cached = readJson(file);
-  if (cached && Date.now() - fs.statSync(file).mtimeMs < FRESH_MS && !process.env.MAI_WBP_REFRESH_SPEC) return cached;
+  const bundled = readJson(BUNDLED);
+  // A cache older than the spec shipped with this version is refetched, so an upgrade shows new commands at once
+  const fresh = cached && Date.now() - fs.statSync(file).mtimeMs < FRESH_MS && !olderThan(cached, bundled);
+  if (fresh && !process.env.MAI_WBP_REFRESH_SPEC) return cached;
   try {
     const res = await fetch(new URL('/api/v1/openapi.json', apiUrl), { redirect: 'error', signal: AbortSignal.timeout(10_000) });
     const spec = res.ok ? await res.json() : null;
@@ -26,7 +36,7 @@ export async function loadSpec(apiUrl) {
   } catch {
     // offline or the API is down: fall back to the last copy, then the one shipped with the package
   }
-  return cached ?? readJson(BUNDLED);
+  return cached && !olderThan(cached, bundled) ? cached : bundled;
 }
 
 function readJson(file) {

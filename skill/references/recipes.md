@@ -26,7 +26,8 @@ To send a file: `mai-wbp media upload --file ./invoice.pdf`, then `send-reply <i
 ## Send a template
 
     mai-wbp templates list --table          # names and languages
-    mai-wbp templates list                  # full JSON: componentData shows every variable to fill
+    mai-wbp templates list --name order_update   # one template by exact name; componentData shows every variable
+    mai-wbp templates get <templateId>      # any status; a rejected one carries Meta's reason
     mai-wbp messages send-template --json '{"phoneNumber":"919876543210","templateName":"order_update","parameters":{"body":["4521"]}}' --dry-run
 
 The dry run returns the final text and the estimated cost. Show it, and after a yes rerun with `--yes`
@@ -49,6 +50,17 @@ instead of `--dry-run`. Check delivery later with `mai-wbp messages get <message
 
 CONTACT_EXISTS means the number is already saved: find it with `mai-wbp contacts list --search 9876543210`
 and update it. For many contacts use `contacts bulk-create --json @contacts.json`.
+
+## A customer unsubscribed somewhere else
+
+When a customer unsubscribes in a CRM, store or email tool, stop WhatsApp marketing too:
+
+    mai-wbp contacts list --search 9876543210
+    mai-wbp contacts opt-out <contactId> -d reason="Unsubscribed in our CRM"
+
+Campaigns, follow-ups and template sends then leave the number out, even if the contact is deleted and
+added again. `contacts opt-in` reverses it and asks for confirmation: use it only when the customer asked
+to hear from you again, and say so in `reason`.
 
 ## Hand a chat to a teammate or close it
 

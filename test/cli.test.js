@@ -69,9 +69,9 @@ test('every operation in the spec gets a unique, readable command', () => {
   const ops = operations(SPEC);
   const names = ops.map((o) => `${o.group} ${o.action}`);
   assert.equal(new Set(names).size, names.length);
-  for (const name of ['contacts list', 'conversations send-reply', 'messages send-template', 'webhooks get-delivery', 'contacts bulk-create']) assert.ok(names.includes(name), name);
+  for (const name of ['contacts list', 'conversations send-reply', 'messages send-template', 'webhooks get-delivery', 'contacts bulk-create', 'templates get', 'contacts opt-out', 'contacts opt-in']) assert.ok(names.includes(name), name);
   assert.deepEqual(ops.filter((o) => o.confirm).map((o) => o.op.operationId).sort(), [
-    'createBroadcast', 'deleteBroadcast', 'deleteContact', 'deleteWebhook', 'retryMessage', 'rotateWebhookSecret', 'sendReply', 'sendTemplateMessage',
+    'createBroadcast', 'deleteBroadcast', 'deleteContact', 'deleteWebhook', 'optInContact', 'retryMessage', 'rotateWebhookSecret', 'sendReply', 'sendTemplateMessage',
   ]);
 });
 
@@ -184,4 +184,13 @@ test('no key at all is its own error code', async () => {
   const r = await run(['contacts', 'list'], { env: { MAI_WBP_API_KEY: '', XDG_CONFIG_HOME: path.join(home, 'empty-config') } });
   assert.equal(r.code, 3);
   assert.equal(r.err.code, 'NO_API_KEY');
+});
+
+test('a cached spec older than the bundled one is replaced, so an upgrade shows new commands at once', async () => {
+  const cacheDir = path.join(home, 'cache', 'mai-wbp');
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const host = new URL(apiUrl).host.replace(/[^a-z0-9.-]/gi, '_');
+  fs.writeFileSync(path.join(cacheDir, `openapi-${host}.json`), JSON.stringify({ ...SPEC, info: { ...SPEC.info, version: '0.0.1' }, paths: {} }));
+  const r = await run(['--help']);
+  assert.match(r.stdout, /opt-out <id>/);
 });
