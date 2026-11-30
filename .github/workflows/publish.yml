@@ -29,7 +29,7 @@ jobs:
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
 
       # Staged: the version waits on npmjs.com until a maintainer approves it with 2FA
-      # (npmjs.com → mai-wbp → Staged, or `npm stage approve <stage-id>`).
+      # (npmjs.com → mindlytics-cli → Staged, or `npm stage approve <stage-id>`).
       # Provenance is attached automatically with trusted publishing.
       - name: Stage publish
         run: npm stage publish --access public --loglevel verbose

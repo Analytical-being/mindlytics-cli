@@ -1,5 +1,5 @@
 {
-  "name": "mai-wbp",
+  "name": "mindlytics-cli",
   "version": "0.1.0",
   "description": "Command line and AI agent skill for the Mindlytics WhatsApp Business API",
   "type": "module",
@@ -31,10 +31,10 @@
   "homepage": "https://docs.mindlytics.in",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Analytical-being/mai-wbp-cli.git"
+    "url": "git+https://github.com/Analytical-being/mindlytics-cli.git"
   },
   "bugs": {
-    "url": "https://github.com/Analytical-being/mai-wbp-cli/issues"
+    "url": "https://github.com/Analytical-being/mindlytics-cli/issues"
   },
   "license": "MIT",
   "author": "Mindlytics AI Private Limited"

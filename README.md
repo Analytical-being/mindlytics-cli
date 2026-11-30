@@ -1,4 +1,4 @@
-# mai-wbp
+# mindlytics-cli
 
 The [Mindlytics](https://mindlytics.in) WhatsApp Business API from your terminal, and a skill that lets AI agents
 (Claude Code, Codex, Cursor and others) work your WhatsApp inbox safely.
@@ -14,8 +14,10 @@ The [Mindlytics](https://mindlytics.in) WhatsApp Business API from your terminal
 Node.js 22 or newer:
 
 ```bash
-npm install -g mai-wbp
+npm install -g mindlytics-cli
 ```
+
+The command it installs is `mai-wbp`.
 
 ## Log in
 
@@ -104,7 +106,7 @@ The API spec is cached for 24 hours in `~/.cache/mai-wbp`. A copy ships with the
 
 Bump `version` in `package.json`, merge to `main`, then push a tag `vX.Y.Z`. GitHub Actions runs the tests and stages
 the version on npm through trusted publishing (with provenance). It goes live after a maintainer approves it under
-**npmjs.com → mai-wbp → Staged** or with `npm stage approve <stage-id>`.
+**npmjs.com → mindlytics-cli → Staged** or with `npm stage approve <stage-id>`.
 
 ## Links
 

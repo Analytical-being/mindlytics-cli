@@ -12,7 +12,7 @@ description: >
 Run `mai-wbp prime` first. It prints the current guide: login, command discovery, output and error format,
 and the sending rules. Then check the key with `mai-wbp whoami`.
 
-If `mai-wbp` is not installed: `npm install -g mai-wbp` (Node 22 or newer).
+If `mai-wbp` is not installed: `npm install -g mindlytics-cli` (Node 22 or newer).
 
 Rules that always apply:
 
