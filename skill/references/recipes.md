@@ -26,21 +26,33 @@ To send a file: `mai-wbp media upload --file ./invoice.pdf`, then `send-reply <i
 ## Send a template
 
     mai-wbp templates list --table          # names and languages
-    mai-wbp templates list --name order_update   # one template by exact name; componentData shows every variable
+    mai-wbp templates list --name order_update   # one template by exact name, with its requires
     mai-wbp templates get <templateId>      # any status; a rejected one carries Meta's reason
-    mai-wbp messages send-template --json '{"phoneNumber":"919876543210","templateName":"order_update","parameters":{"body":["4521"]}}' --dry-run
+    mai-wbp messages send-template --json '{"phoneNumber":"919876543210","templateName":"order_update","variables":{"param_1":{"contactField":"name","fallback":"there"},"param_2":{"value":"4521"}}}' --dry-run
 
-The dry run returns the final text and the estimated cost. Show it, and after a yes rerun with `--yes`
-instead of `--dry-run`. Check delivery later with `mai-wbp messages get <messageId>`.
+Fill what the template's `requires` lists, and ask the user for each one; never guess:
+
+- `requires.headerMedia` (an image, video or document header): `headerMediaUrl`, an https link to the file.
+  If the user gives a local file instead, upload it first with `mai-wbp media upload --file ./diwali.jpg`
+  and use the `url` it returns.
+- Each key in `requires.variables`: `{"value": "..."}` for the same text for everyone, or
+  `{"contactField": "name", "fallback": "there"}` for each person's own value. A contact field always needs a
+  fallback. Fields: name, phoneNumber, email, language, timezone, source, or `customField.<key>`.
+
+The dry run checks all of it (MISSING_VARIABLES lists what is missing in `details.missing`) and returns the final
+text, the header file and the estimated cost. Show it, and after a yes rerun with `--yes` instead of `--dry-run`.
+Check delivery later with `mai-wbp messages get <messageId>`.
 
 ## Broadcast to a group
 
 1. Check who is in it: `mai-wbp contacts list --tag vip` (`pagination.total` is the count).
-2. Preview: `mai-wbp broadcasts create --json '{"templateName":"diwali_sale","audience":{"tags":["vip"]}}' --dry-run`.
+2. Fill the template's needs as in "Send a template" above, then preview:
+   `mai-wbp broadcasts create --json '{"templateName":"diwali_sale","audience":{"tags":["vip"]},"headerMediaUrl":"https://cdn.shop.in/diwali.jpg","variables":{"param_1":{"contactField":"name","fallback":"there"},"param_2":{"value":"20%"}}}' --dry-run`.
    Tag names match in any case; a name that matches no tag fails with TAG_NOT_FOUND. Instead of `audience` you can
    send `recipients` (a list of `{ "phoneNumber": "..." }`). `mai-wbp schema broadcasts create` lists every field,
-   including `contactFieldMappings` for per-person variables and `scheduledAt`.
-3. Show the recipient count, the message text and the estimated cost. Send with `--yes` only after a yes.
+   including `scheduledAt`.
+3. Show the recipient count, the first recipient's message, the header file and the estimated cost. Send with
+   `--yes` only after a yes.
 4. Follow progress: `mai-wbp broadcasts get <id>`.
 
 ## Add or update contacts
