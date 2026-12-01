@@ -34,7 +34,9 @@ Fill what the template's `requires` lists, and ask the user for each one; never 
 
 - `requires.headerMedia` (an image, video or document header): `headerMediaUrl`, an https link to the file.
   If the user gives a local file instead, upload it first with `mai-wbp media upload --file ./diwali.jpg`
-  and use the `url` it returns.
+  and use the `url` it returns. To use a file already in their library, list it with
+  `mai-wbp media list --search diwali` and let the user pick; never pick one yourself.
+  `mai-wbp media import -d url=https://...` copies a link into the library.
 - Each key in `requires.variables`: `{"value": "..."}` for the same text for everyone, or
   `{"contactField": "name", "fallback": "there"}` for each person's own value. A contact field always needs a
   fallback. Fields: name, phoneNumber, email, language, timezone, source, or `customField.<key>`.
@@ -45,9 +47,16 @@ Check delivery later with `mai-wbp messages get <messageId>`.
 
 ## Broadcast to a group
 
-1. Check who is in it: `mai-wbp contacts list --tag vip` (`pagination.total` is the count).
-2. Fill the template's needs as in "Send a template" above, then preview:
-   `mai-wbp broadcasts create --json '{"templateName":"diwali_sale","audience":{"tags":["vip"]},"headerMediaUrl":"https://cdn.shop.in/diwali.jpg","variables":{"param_1":{"contactField":"name","fallback":"there"},"param_2":{"value":"20%"}}}' --dry-run`.
+1. Pick who with a filter, the web campaign page's own: tag names, custom field conditions, orders, dates.
+   Custom field values match exactly, so first list them and include every spelling the user means:
+
+       mai-wbp contacts list-fields
+       mai-wbp contacts list-field-values city --search surendra
+       mai-wbp contacts search --json '{"filter":{"fields":[{"key":"city","op":"any","values":["SURENDRANAGAR","SURENDRANAGR"]}]}}'
+
+   `pagination.total` is how many a campaign with that filter reaches (opted-out and blocked contacts are left out).
+2. Fill the template's needs as in "Send a template" above, then preview with the same filter:
+   `mai-wbp broadcasts create --json '{"templateName":"diwali_sale","audience":{"filter":{"tags":{"names":["vip"]}}},"headerMediaUrl":"https://cdn.shop.in/diwali.jpg","variables":{"param_1":{"contactField":"name","fallback":"there"},"param_2":{"value":"20%"}}}' --dry-run`.
    Tag names match in any case; a name that matches no tag fails with TAG_NOT_FOUND. Instead of `audience` you can
    send `recipients` (a list of `{ "phoneNumber": "..." }`). `mai-wbp schema broadcasts create` lists every field,
    including `scheduledAt`.
