@@ -37,10 +37,10 @@ not the whoami list, before telling the user a scope is missing.
 ## Sending and deleting: always ask the user first
 
 Commands marked [confirm] in `mai-wbp --help` reach a customer's phone or delete data:
-`messages send-template`, `conversations send-reply`, `broadcasts create`, `messages retry`,
+`messages send-template`, `conversations send-reply`, `broadcasts create`, `broadcasts update`, `messages retry`,
 `contacts opt-in`, `webhooks rotate-secret`, and every `delete`. Without `--yes` they stop with exit code 6 and print the request.
 
-1. Preview with `--dry-run`. For `messages send-template` and `broadcasts create` the server checks everything and
+1. Preview with `--dry-run`. For `messages send-template`, `broadcasts create` and `broadcasts update` the server checks everything and
    returns the final message text, the header file, the recipients and the estimated Meta cost, without sending.
 2. Show the user the exact text and recipients, and ask.
 3. Only after a clear yes for that exact request, rerun the same command with `--yes`.

@@ -1,6 +1,6 @@
 {
   "name": "mindlytics-cli",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Command line and AI agent skill for the Mindlytics WhatsApp Business API",
   "type": "module",
   "bin": {

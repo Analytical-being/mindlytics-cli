@@ -64,6 +64,17 @@ Check delivery later with `mai-wbp messages get <messageId>`.
    `--yes` only after a yes.
 4. Follow progress: `mai-wbp broadcasts get <id>`.
 
+## Move or change a scheduled broadcast
+
+Edit it; never delete and create it again (its contacts would be worked out afresh). Only the fields you send change:
+
+    mai-wbp broadcasts update <id> -d scheduledAt=2026-12-24T10:30:00+05:30 --dry-run
+    mai-wbp broadcasts update <id> --json '{"audience":{"filter":{"fields":[{"key":"city","op":"any","values":["BOTAD"]}]}}}' --dry-run
+
+`audience` (or `recipients`) replaces all its contacts: the dry run shows how many are added and removed. The time needs
+an offset. `headerMediaUrl`, `variables`, `name` and `resendHeldBack` can change too, the template can't. Show the dry
+run, then rerun with `--yes` only after a yes. Only a SCHEDULED one can be edited.
+
 ## Add or update contacts
 
     mai-wbp contacts create -d phoneNumber=919876543210 -d name="Asha Patel" -d tags:='["vip"]'

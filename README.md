@@ -59,7 +59,7 @@ lists and objects, or the whole body with `--json '{...}'`, `--json @file.json` 
 ## Sending and deleting
 
 Commands marked `[confirm]` in `mai-wbp --help` message customers, re-subscribe them, delete data or break an
-integration: sending a template or a reply, creating a broadcast, retrying a message, opting a contact back in,
+integration: sending a template or a reply, creating or editing a broadcast, retrying a message, opting a contact back in,
 rotating a webhook secret, and every delete.
 
 - In a terminal they show the request and ask `[y/N]`.
