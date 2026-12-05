@@ -69,9 +69,9 @@ test('every operation in the spec gets a unique, readable command', () => {
   const ops = operations(SPEC);
   const names = ops.map((o) => `${o.group} ${o.action}`);
   assert.equal(new Set(names).size, names.length);
-  for (const name of ['contacts list', 'conversations send-reply', 'messages send-template', 'webhooks get-delivery', 'contacts bulk-create', 'templates get', 'contacts opt-out', 'contacts opt-in', 'broadcasts update']) assert.ok(names.includes(name), name);
+  for (const name of ['contacts list', 'conversations send-reply', 'messages send-template', 'webhooks get-delivery', 'contacts bulk-create', 'templates get', 'templates create', 'contacts opt-out', 'contacts opt-in', 'broadcasts update']) assert.ok(names.includes(name), name);
   assert.deepEqual(ops.filter((o) => o.confirm).map((o) => o.op.operationId).sort(), [
-    'createBroadcast', 'deleteBroadcast', 'deleteContact', 'deleteWebhook', 'optInContact', 'retryMessage', 'rotateWebhookSecret', 'sendReply', 'sendTemplateMessage', 'updateBroadcast',
+    'createBroadcast', 'createTemplate', 'deleteBroadcast', 'deleteContact', 'deleteWebhook', 'optInContact', 'retryMessage', 'rotateWebhookSecret', 'sendReply', 'sendTemplateMessage', 'updateBroadcast',
   ]);
 });
 

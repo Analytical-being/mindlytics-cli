@@ -7,9 +7,9 @@ const BUNDLED = fileURLToPath(new URL('../spec/openapi.json', import.meta.url));
 const FRESH_MS = 24 * 3600 * 1000;
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 
-// Operations that reach a customer's phone (or change what will, and when), re-subscribe a customer, or break an existing integration. DELETEs are added by method,
+// Operations that reach a customer's phone (or change what will, and when), re-subscribe a customer, send a template to Meta for review, or break an existing integration. DELETEs are added by method,
 // and the server can mark any other operation with "x-confirm": true.
-const CONFIRM = new Set(['sendTemplateMessage', 'sendReply', 'createBroadcast', 'updateBroadcast', 'retryMessage', 'rotateWebhookSecret', 'optInContact']);
+const CONFIRM = new Set(['createTemplate', 'sendTemplateMessage', 'sendReply', 'createBroadcast', 'updateBroadcast', 'retryMessage', 'rotateWebhookSecret', 'optInContact']);
 
 const versionOf = (spec) => (spec?.info?.version ?? '0').split('.').map(Number);
 const olderThan = (a, b) => {

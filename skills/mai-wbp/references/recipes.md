@@ -45,6 +45,18 @@ The dry run checks all of it (MISSING_VARIABLES lists what is missing in `detail
 text, the header file and the estimated cost. Show it, and after a yes rerun with `--yes` instead of `--dry-run`.
 Check delivery later with `mai-wbp messages get <messageId>`.
 
+## Create a template
+
+    mai-wbp schema templates create          # every field, with examples
+    mai-wbp templates create --json '{"name":"order_update","category":"UTILITY","language":"en","componentData":[{"type":"BODY","text":"Hi {{1}}, your order of {{2}} is on its way.","example":{"body_text":[["Asha","Silk saree"]]}}]}' --dry-run
+
+Agree the name (lowercase letters, digits, underscores), category, language and every word with the user first.
+Every variable needs a sample in `example`. For an image, video or document header, upload the file
+(`mai-wbp media upload --file ./diwali.jpg`) or let the user pick one from `mai-wbp media list`, and put its `url`
+in the HEADER as `mediaUrl`. Show the dry run, and after a yes rerun with `--yes`. The template goes to Meta and
+comes back PENDING; `mai-wbp templates get <id>` shows APPROVED or REJECTED (with Meta's reason) later.
+TEMPLATE_INVALID or META_REJECTED keep nothing: fix what the message says and create it again.
+
 ## Broadcast to a group
 
 1. Pick who with a filter, the web campaign page's own: tag names, custom field conditions, orders, dates.

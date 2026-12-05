@@ -38,8 +38,8 @@ not the whoami list, before telling the user a scope is missing.
 
 ## Sending and deleting: always ask the user first
 
-Commands marked [confirm] in `mai-wbp --help` reach a customer's phone or delete data:
-`messages send-template`, `conversations send-reply`, `broadcasts create`, `broadcasts update`, `messages retry`,
+Commands marked [confirm] in `mai-wbp --help` reach a customer's phone, go to Meta, or delete data:
+`templates create`, `messages send-template`, `conversations send-reply`, `broadcasts create`, `broadcasts update`, `messages retry`,
 `contacts opt-in`, `webhooks rotate-secret`, and every `delete`. Without `--yes` they stop with exit code 6 and print the request.
 
 1. Preview with `--dry-run`. For `messages send-template`, `broadcasts create` and `broadcasts update` the server checks everything and

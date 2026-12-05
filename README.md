@@ -48,6 +48,7 @@ mai-wbp contacts list --tag vip --all
 mai-wbp contacts create -d phoneNumber=919876543210 -d name="Asha Patel" -d tags:='["vip"]'
 mai-wbp templates list --table
 mai-wbp templates list --name order_update       # one template and the variables it needs
+mai-wbp templates create --json @template.json --yes   # sent to Meta for review, comes back PENDING
 mai-wbp contacts opt-out <id> -d reason="Unsubscribed in our CRM"
 mai-wbp messages send-template --json @message.json --dry-run
 mai-wbp schema broadcasts create                 # fields and an example body
@@ -60,7 +61,7 @@ lists and objects, or the whole body with `--json '{...}'`, `--json @file.json` 
 ## Sending and deleting
 
 Commands marked `[confirm]` in `mai-wbp --help` message customers, re-subscribe them, delete data or break an
-integration: sending a template or a reply, creating or editing a broadcast, retrying a message, opting a contact back in,
+integration: creating a template (it goes to Meta for review), sending a template or a reply, creating or editing a broadcast, retrying a message, opting a contact back in,
 rotating a webhook secret, and every delete.
 
 - In a terminal they show the request and ask `[y/N]`.
