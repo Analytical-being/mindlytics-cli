@@ -10,7 +10,7 @@
     "bin/",
     "src/",
     "spec/openapi.json",
-    "skill/",
+    "skills/",
     "PRIME.md"
   ],
   "engines": {
@@ -18,6 +18,7 @@
   },
   "scripts": {
     "test": "node --test",
+    "postinstall": "node src/postinstall.js",
     "update-spec": "curl -fsS https://wbp-api.mindlytics.in/api/v1/openapi.json -o spec/openapi.json"
   },
   "keywords": [

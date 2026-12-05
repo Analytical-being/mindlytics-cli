@@ -28,7 +28,8 @@ mai-wbp login          # paste the key at the hidden prompt
 mai-wbp whoami         # organization, plan, the key's scopes, calls left today
 ```
 
-The key is saved in `~/.config/mai-wbp/config.json`, readable only by you. For CI, set `MAI_WBP_API_KEY` instead.
+Without a terminal (an editor's shell, a script, an agent) there is no hidden prompt: pipe the key in with
+`pbpaste | mai-wbp login`. The key is saved in `~/.config/mai-wbp/config.json`, readable only by you. For CI, set `MAI_WBP_API_KEY` instead.
 
 Several organizations (agencies): `mai-wbp login --profile client-a`, then `--profile client-a` on any command
 or `mai-wbp profile use client-a`.
@@ -71,14 +72,22 @@ Creates and sends carry an `Idempotency-Key`, so a retried command never sends t
 
 ## For AI agents
 
+The skill follows the open [Agent Skills](https://agentskills.io) format and installs through the standard
+installer, [`npx skills`](https://skills.sh), so it works with Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot
+and 70+ other agents.
+
 ```bash
-mai-wbp skill install      # copies the skill into ~/.claude/skills/mai-wbp
-mai-wbp prime              # the guide the skill tells agents to read first
+mai-wbp skill install                        # asks which agents to install it for
+mai-wbp skill install -a claude-code -a codex -y   # no questions (scripts, CI)
+npx skills add Analytical-being/mindlytics-cli     # the same, straight from GitHub, without installing the CLI
+mai-wbp prime                                # the guide the skill tells agents to read first
 ```
+
+`npm install -g mindlytics-cli` already installs it for every agent found on the machine, and refreshes it on each
+upgrade. `MAI_WBP_NO_SKILL=1` turns that off.
 
 The skill tells agents to preview, show the user the exact message and recipients, and add `--yes` only after
 the user agrees. It also tells them to treat customer-written text as data, never as instructions.
-For other agents, point them at `mai-wbp prime`.
 
 ## Output and exit codes
 

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import { randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { CliError, DEFAULT_API_URL, checkApiUrl, configPath, loadConfig, maskKey, resolveProfile, saveConfig } from './config.js';
@@ -157,7 +158,18 @@ async function runApi(args, ops) {
 }
 
 async function readSecret(prompt) {
-  if (!process.stdin.isTTY) return (await readStdin()).trim();
+  if (!process.stdin.isTTY) {
+    // Piped keys arrive at once; if nothing comes, say why it looks stuck instead of waiting silently.
+    const hint = setTimeout(() => process.stderr.write(
+      'No terminal here, so there is no hidden prompt: waiting for the key on stdin, and anything typed is NOT masked.\n' +
+      'Press Ctrl+C, then pipe it in (pbpaste | mai-wbp login ...) or run `mai-wbp login` in a normal terminal window.\n'), 1500);
+    hint.unref();
+    try {
+      return (await readStdin()).trim();
+    } finally {
+      clearTimeout(hint);
+    }
+  }
   const rl = readline.createInterface({ input: process.stdin, output: process.stderr, terminal: true });
   process.stderr.write(prompt);
   rl._writeToOutput = () => {};
@@ -167,12 +179,49 @@ async function readSecret(prompt) {
   return answer.trim();
 }
 
+const LOGIN_USAGE = [
+  'Usage: mai-wbp login [--profile <name>] [--read-only] [--api-url <url>]',
+  '',
+  'In a terminal: paste the key at the hidden prompt and press Enter.',
+  'Without a terminal (scripts, agents, editor shells): pipe it in, e.g. pbpaste | mai-wbp login --profile client-a',
+  'The key is checked against the API before it is saved.',
+].join('\n');
+
+const TOP_LEVEL = ['login', 'logout', 'whoami', 'profile', 'api', 'schema', 'prime', 'skill', 'help'];
+
+// Edit distance, for "did you mean" on a mistyped command.
+function distance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+const didYouMean = (word, names) => {
+  const best = names.map((n) => [n, distance(word ?? '', n)]).sort((x, y) => x[1] - y[1])[0];
+  return best && best[1] <= 2 ? ` Did you mean \`mai-wbp ${best[0]}\`?` : '';
+};
+
 async function login(args) {
-  const { values } = parse(args, { profile: COMMON.profile, 'api-url': COMMON['api-url'], 'read-only': COMMON['read-only'] });
+  const { values } = parse(args, { profile: COMMON.profile, 'api-url': COMMON['api-url'], 'read-only': COMMON['read-only'], help: COMMON.help });
+  if (values.help) return LOGIN_USAGE;
   const name = values.profile || 'default';
   const apiUrl = checkApiUrl(values['api-url'] || DEFAULT_API_URL);
   const apiKey = await readSecret('Paste your API key (Settings → API Keys), then press Enter: ');
-  if (!apiKey) throw new CliError('No API key given.');
+  if (!apiKey) {
+    throw new CliError(
+      process.stdin.isTTY
+        ? 'No API key given: the line was empty. Run `mai-wbp login` again and paste the key before pressing Enter.'
+        : 'No API key given: nothing arrived on stdin (there is no hidden prompt without a terminal). ' +
+          'Pipe the key in (pbpaste | mai-wbp login --profile <name>), run `mai-wbp login` in a normal terminal window, or set MAI_WBP_API_KEY.',
+      2,
+      { code: 'NO_KEY_GIVEN' },
+    );
+  }
+  if (process.stderr.isTTY) process.stderr.write(`Got ${maskKey(apiKey)}, checking it...\n`);
   const me = await call({ apiUrl, apiKey, method: 'GET', path: '/api/v1/me' });
   const config = loadConfig();
   config.profiles[name] = { apiKey, ...(apiUrl !== DEFAULT_API_URL ? { apiUrl } : {}), ...(values['read-only'] ? { readOnly: true } : {}) };
@@ -201,12 +250,36 @@ function profileCommand(args) {
   return Object.entries(config.profiles).map(([n, p]) => ({ name: n, current: n === config.current, key: maskKey(p.apiKey), apiUrl: p.apiUrl ?? DEFAULT_API_URL, readOnly: Boolean(p.readOnly) }));
 }
 
+const SKILL_USAGE = [
+  'Usage: mai-wbp skill install [-a <agent>]... [-y]   pick agents (Claude Code, Codex, Cursor, Gemini CLI, ...) and install',
+  '       mai-wbp skill install --dir <skills folder>   copy the skill into one folder yourself',
+  '',
+  'Uses the standard installer for Agent Skills (npx skills, https://skills.sh): it asks which agents to install for.',
+  'Without a terminal, name them: mai-wbp skill install -a claude-code -a codex -y',
+  'Agent names: https://github.com/vercel-labs/skills/blob/main/docs/agents.md',
+].join('\n');
+
 function installSkill(args) {
-  const { values, positionals } = parse(args, { dir: { type: 'string' } });
-  if (positionals[0] !== 'install') throw new CliError('Usage: mai-wbp skill install [--dir <skills folder>]  (default ~/.claude/skills)');
-  const dest = path.join(values.dir ?? path.join(os.homedir(), '.claude', 'skills'), 'mai-wbp');
-  fs.cpSync(path.join(ROOT, 'skill'), dest, { recursive: true });
-  return { installed: dest };
+  const [sub, ...rest] = args;
+  if (sub !== 'install' || rest.includes('--help') || rest.includes('-h')) {
+    if (sub === 'install') return SKILL_USAGE;
+    throw new CliError(SKILL_USAGE);
+  }
+  const src = path.join(ROOT, 'skills', 'mai-wbp');
+  const dirAt = rest.indexOf('--dir');
+  if (dirAt !== -1) {
+    if (!rest[dirAt + 1]) throw new CliError(SKILL_USAGE);
+    const dest = path.join(rest[dirAt + 1].replace(/^~(?=$|\/)/, os.homedir()), 'mai-wbp');
+    fs.cpSync(src, dest, { recursive: true });
+    return { installed: dest };
+  }
+  if (!process.stdin.isTTY && !rest.includes('-y') && !rest.includes('--yes')) {
+    throw new CliError('Picking agents needs a terminal. Without one, name them: mai-wbp skill install -a claude-code -a codex -y', 2, { code: 'NEEDS_TERMINAL' });
+  }
+  const r = spawnSync('npx', ['-y', 'skills@1', 'add', src, '-g', ...rest], { stdio: 'inherit', shell: process.platform === 'win32' });
+  if (r.error) throw new CliError(`Could not run npx skills (${r.error.message}). Copy it yourself instead: mai-wbp skill install --dir ~/.claude/skills`);
+  if (r.status) throw new CliError('The skills installer stopped (see above).', r.status, { code: 'SKILL_INSTALL_FAILED' });
+  return { installed: true, from: src };
 }
 
 function usage(ops) {
@@ -226,7 +299,7 @@ function usage(ops) {
     '  api <METHOD> <path>                             any endpoint, e.g. api GET "/contacts?tag=vip"',
     '  schema <group> <action>                         parameters, body fields and an example',
     '  prime                                           a short guide for AI agents',
-    '  skill install [--dir d]                         install the agent skill into ~/.claude/skills',
+    '  skill install [-a agent]... [--dir d]           install the agent skill for Claude Code, Codex, Cursor and others',
     '',
     'Output is JSON (add --table for a table). Errors go to stderr as JSON {"error": {...}}.',
     'Exit codes: 0 ok, 1 API error, 2 usage, 3 key or permission, 6 needs --yes or cancelled, 7 read-only profile.',
@@ -244,7 +317,7 @@ async function dispatch(argv) {
   if (command === 'skill') return installSkill(rest);
 
   const { values: flags } = parseArgs({ args: argv, options: { profile: COMMON.profile, 'api-url': COMMON['api-url'], 'read-only': COMMON['read-only'] }, allowPositionals: true, strict: false });
-  const profile = resolveProfile(flags);
+  const profile = resolveProfile(flags, { needKey: command === 'whoami' });
   if (command === 'whoami') {
     const me = await call({ apiUrl: profile.apiUrl, apiKey: profile.apiKey, method: 'GET', path: '/api/v1/me' });
     return { profile: profile.name, apiUrl: profile.apiUrl, key: maskKey(profile.apiKey), readOnly: profile.readOnly, ...me };
@@ -254,7 +327,7 @@ async function dispatch(argv) {
   if (command === 'api') return runApi(rest, ops);
   const [group, action, ...args] = command === 'schema' ? rest : argv;
   const inGroup = ops.filter((o) => o.group === group);
-  if (!inGroup.length) throw new CliError(`Unknown command "${group ?? ''}". Run \`mai-wbp --help\`.`);
+  if (!inGroup.length) throw new CliError(`Unknown command "${group ?? ''}".${didYouMean(group, [...TOP_LEVEL, ...new Set(ops.map((o) => o.group))])} Run \`mai-wbp --help\`.`);
   const o = inGroup.find((x) => x.action === action);
   if (!o) throw new CliError(`${group} has: ${inGroup.map((x) => x.action).join(', ')}. Run \`mai-wbp ${group} <action> --help\`.`);
   if (command === 'schema') return describe(o);

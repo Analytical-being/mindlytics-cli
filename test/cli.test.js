@@ -186,6 +186,45 @@ test('no key at all is its own error code', async () => {
   assert.equal(r.err.code, 'NO_API_KEY');
 });
 
+test('a missing profile names the saved ones instead of claiming there is no key', async () => {
+  const r = await run(['whoami', '--profile', 'r0'], { env: { MAI_WBP_API_KEY: '' } });
+  assert.equal(r.code, 3);
+  assert.equal(r.err.code, 'NO_PROFILE');
+  assert.ok(r.err.profiles.includes('ro'));
+  const help = await run(['--help', '--profile', 'r0'], { env: { MAI_WBP_API_KEY: '' } });
+  assert.equal(help.code, 0, help.stderr);
+});
+
+test('login with nothing on stdin explains why, and login --help works', async () => {
+  const r = await run(['login', '--profile', 'x', '--api-url', apiUrl], { env: { MAI_WBP_API_KEY: '' }, input: '\n' });
+  assert.equal(r.err.code, 'NO_KEY_GIVEN');
+  assert.match(r.err.message, /pbpaste \| mai-wbp login/);
+  const help = await run(['login', '--help']);
+  assert.equal(help.code, 0);
+  assert.match(help.stdout, /pipe it in/);
+});
+
+test('a mistyped command suggests the right one', async () => {
+  const r = await run(['whomi']);
+  assert.match(r.err.message, /Did you mean `mai-wbp whoami`\?/);
+});
+
+test('skill install: a local npm install leaves agents alone, --dir copies, no terminal asks for -a and -y', async () => {
+  const fakeHome = path.join(home, 'home');
+  fs.mkdirSync(fakeHome, { recursive: true });
+  await new Promise((resolve) => execFile(process.execPath, [path.join(ROOT, 'src/postinstall.js')], { env: { PATH: process.env.PATH, HOME: fakeHome } }, resolve));
+  assert.deepEqual(fs.readdirSync(fakeHome), []);
+
+  const dir = path.join(home, 'my-skills');
+  const copy = await run(['skill', 'install', '--dir', dir]);
+  assert.equal(copy.code, 0, copy.stderr);
+  assert.match(fs.readFileSync(path.join(dir, 'mai-wbp', 'SKILL.md'), 'utf8'), /^---\nname: mai-wbp\n/);
+
+  const pick = await run(['skill', 'install']);
+  assert.equal(pick.err.code, 'NEEDS_TERMINAL');
+  assert.match(pick.err.message, /-a claude-code -a codex -y/);
+});
+
 test('a cached spec older than the bundled one is replaced, so an upgrade shows new commands at once', async () => {
   const cacheDir = path.join(home, 'cache', 'mai-wbp');
   fs.mkdirSync(cacheDir, { recursive: true });

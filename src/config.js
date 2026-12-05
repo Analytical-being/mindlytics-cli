@@ -47,10 +47,14 @@ export function checkApiUrl(raw) {
 
 export const maskKey = (key) => (key ? `${key.slice(0, 12)}…${key.slice(-4)}` : null);
 
-export function resolveProfile(flags) {
+export function resolveProfile(flags, { needKey = true } = {}) {
   const config = loadConfig();
   const name = flags.profile || process.env.MAI_WBP_PROFILE || config.current || 'default';
   const saved = config.profiles[name] ?? {};
+  const names = Object.keys(config.profiles);
+  if (needKey && !saved.apiKey && !process.env.MAI_WBP_API_KEY && names.length) {
+    throw new CliError(`No profile "${name}". Saved profiles: ${names.join(', ')}. Use --profile <name>, or \`mai-wbp login --profile ${name}\` to add it.`, 3, { code: 'NO_PROFILE', profiles: names });
+  }
   return {
     name,
     apiKey: process.env.MAI_WBP_API_KEY || saved.apiKey || null,
